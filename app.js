@@ -486,16 +486,20 @@ function renderKhidmatguzaarList(filter = '') {
 
         return `
             <div class="list-item ${isAllocated ? 'allocated' : ''}">
-                <input type="checkbox" class="list-item-checkbox" ${checked} onchange="toggleBulkKG(${k.id}, this.checked)">
-                <div class="list-item-info">
-                    <span class="list-item-name">${escapeHtml(k.name)}</span>
-                    ${subLine ? `<span class="list-item-sub">${subLine}</span>` : ''}
+                <div class="list-item-main">
+                    <input type="checkbox" class="list-item-checkbox" ${checked} aria-label="Select ${escapeHtml(k.name)}" onchange="toggleBulkKG(${k.id}, this.checked)">
+                    <div class="list-item-info">
+                        <span class="list-item-name${arabicClass(k.name)}" dir="auto">${escapeHtml(k.name)}</span>
+                        ${subLine ? `<span class="list-item-sub">${subLine}</span>` : ''}
+                    </div>
                 </div>
-                <span class="list-item-badge ${isAllocated ? 'badge-allocated' : 'badge-pending'}">
-                    ${isAllocated ? 'Allocated' : 'Pending'}
-                </span>
-                <button class="btn btn-sm btn-outline" title="History" onclick="toggleKGHistory(${k.id})">📜 History</button>
-                <button class="btn btn-icon-only" title="Delete" onclick="deleteKhidmatguzaar(${k.id})">🗑️</button>
+                <div class="list-item-actions">
+                    <span class="list-item-badge ${isAllocated ? 'badge-allocated' : 'badge-pending'}">
+                        ${isAllocated ? 'Allocated' : 'Pending'}
+                    </span>
+                    <button type="button" class="btn btn-sm btn-outline" title="History" onclick="toggleKGHistory(${k.id})">📜 History</button>
+                    <button type="button" class="btn btn-icon-only" title="Delete" aria-label="Delete ${escapeHtml(k.name)}" onclick="deleteKhidmatguzaar(${k.id})">🗑️</button>
+                </div>
             </div>
             <div id="history-panel-${k.id}" class="history-panel" style="display: none;"></div>
         `;
@@ -515,14 +519,18 @@ function renderSharafList() {
     container.innerHTML = state.sharaf.map(s => {
         const checked = state.bulkSelectedSharaf.has(s.id) ? 'checked' : '';
         return `
-        <div class="list-item">
-            <input type="checkbox" class="list-item-checkbox" ${checked} onchange="toggleBulkSharaf(${s.id}, this.checked)">
-            <div class="list-item-info">
-                <span class="list-item-name">${escapeHtml(s.name)}</span>
-                ${s.description ? `<span class="list-item-sub">${escapeHtml(s.description)}</span>` : ''}
+        <div class="list-item sharaf-list-item">
+            <div class="list-item-main">
+                <input type="checkbox" class="list-item-checkbox" ${checked} aria-label="Select ${escapeHtml(s.name)}" onchange="toggleBulkSharaf(${s.id}, this.checked)">
+                <div class="list-item-info">
+                    <span class="list-item-name sharaf-title" dir="auto">${escapeHtml(s.name)}</span>
+                    ${s.description ? `<span class="list-item-sub${arabicClass(s.description)}" dir="auto">${escapeHtml(s.description)}</span>` : ''}
+                </div>
             </div>
-            <button class="btn btn-icon-only" title="Edit" onclick="editSharaf(${s.id})">✏️</button>
-            <button class="btn btn-icon-only" title="Delete" onclick="deleteSharaf(${s.id})">🗑️</button>
+            <div class="list-item-actions">
+                <button type="button" class="btn btn-icon-only" title="Edit" aria-label="Edit ${escapeHtml(s.name)}" onclick="editSharaf(${s.id})">✏️</button>
+                <button type="button" class="btn btn-icon-only" title="Delete" aria-label="Delete ${escapeHtml(s.name)}" onclick="deleteSharaf(${s.id})">🗑️</button>
+            </div>
         </div>
     `;
     }).join('');
@@ -564,8 +572,10 @@ function renderDropdownOptions(filter = '') {
         return `
             <label class="dropdown-option">
                 <input type="checkbox" value="${k.id}" ${checked} onchange="toggleKhidmatguzaarSelection(${k.id}, this.checked)">
-                <span class="option-name">${escapeHtml(k.name)}</span>
-                <span class="option-its">${subParts.join(' \u00b7 ')}</span>
+                <span class="option-text">
+                    <span class="option-name${arabicClass(k.name)}" dir="auto">${escapeHtml(k.name)}</span>
+                    ${subParts.length ? `<span class="option-its">${subParts.join(' \u00b7 ')}</span>` : ''}
+                </span>
             </label>
         `;
     }).join('');
@@ -597,8 +607,8 @@ function renderSelectedChips() {
     const selected = state.khidmatguzaar.filter(k => state.selectedKhidmatguzaarIds.has(k.id));
     container.innerHTML = selected.map(k => `
         <span class="chip">
-            ${escapeHtml(k.name)}
-            <button class="chip-remove" onclick="toggleKhidmatguzaarSelection(${k.id}, false)">\u00d7</button>
+            <span class="chip-label${arabicClass(k.name)}" dir="auto">${escapeHtml(k.name)}</span>
+            <button type="button" class="chip-remove" aria-label="Remove ${escapeHtml(k.name)}" onclick="toggleKhidmatguzaarSelection(${k.id}, false)">\u00d7</button>
         </span>
     `).join('');
 }
@@ -637,16 +647,16 @@ function renderAllocationTable(filter = '') {
 
         return `
         <tr>
-            <td><input type="checkbox" class="list-item-checkbox" ${checked} onchange="toggleBulkAlloc(${a.id}, this.checked)"></td>
-            <td>${sorted.length - i}</td>
-            <td style="font-weight:600;color:var(--text-primary)">${escapeHtml(a.khidmatguzaarName)}</td>
-            <td>${a.khidmatguzaarITS ? escapeHtml(a.khidmatguzaarITS) : '\u2014'}</td>
-            <td><span class="list-item-badge badge-allocated">${escapeHtml(a.sharafName)}</span> ${warningHTML}</td>
-            <td>${a.date || '\u2014'}</td>
-            <td>${a.notes ? escapeHtml(a.notes) : '\u2014'}</td>
-            <td>
-                <button class="btn btn-icon-only" title="Print label" onclick="printLabel(${a.id})">\ud83d\udda8\ufe0f</button>
-                <button class="btn btn-icon-only" title="Delete allocation" onclick="deleteAllocation(${a.id})">\ud83d\uddd1\ufe0f</button>
+            <td class="td-check"><input type="checkbox" class="list-item-checkbox" ${checked} aria-label="Select ${escapeHtml(a.khidmatguzaarName)}" onchange="toggleBulkAlloc(${a.id}, this.checked)"></td>
+            <td class="td-num">${sorted.length - i}</td>
+            <td class="td-kg${arabicClass(a.khidmatguzaarName)}" dir="auto" style="font-weight:600;color:var(--text-primary)">${escapeHtml(a.khidmatguzaarName)}</td>
+            <td class="td-its">${a.khidmatguzaarITS ? escapeHtml(a.khidmatguzaarITS) : '\u2014'}</td>
+            <td class="td-sharaf"><span class="sharaf-badge badge-allocated" dir="auto">${escapeHtml(a.sharafName)}</span> ${warningHTML}</td>
+            <td class="td-date">${a.date || '\u2014'}</td>
+            <td class="td-notes${a.notes ? arabicClass(a.notes) : ''}" dir="auto">${a.notes ? escapeHtml(a.notes) : '\u2014'}</td>
+            <td class="td-actions">
+                <button type="button" class="btn btn-icon-only" title="Print label" aria-label="Print label for ${escapeHtml(a.khidmatguzaarName)}" onclick="printLabel(${a.id})">\ud83d\udda8\ufe0f</button>
+                <button type="button" class="btn btn-icon-only" title="Delete allocation" aria-label="Delete allocation for ${escapeHtml(a.khidmatguzaarName)}" onclick="deleteAllocation(${a.id})">\ud83d\uddd1\ufe0f</button>
             </td>
         </tr>
     `;
@@ -1236,6 +1246,14 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+function hasArabic(text) {
+    return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(text || ''));
+}
+
+function arabicClass(text) {
+    return hasArabic(text) ? ' arabic-text' : '';
 }
 
 function formatDateForFile() {
@@ -1950,9 +1968,9 @@ function generateHistoryHTML(kgId) {
         
         return `
             <div class="history-entry">
-                <span class="history-event">${escapeHtml(eventName)}</span>: 
-                <strong class="history-sharaf">${escapeHtml(sharaf.name)}</strong>
-                ${alloc.date ? `<small>(${alloc.date})</small>` : ''}
+                <span class="history-event" dir="auto">${escapeHtml(eventName)}</span>
+                <strong class="history-sharaf" dir="auto">${escapeHtml(sharaf.name)}</strong>
+                ${alloc.date ? `<small class="history-date">(${alloc.date})</small>` : ''}
             </div>
         `;
     }).join('');
