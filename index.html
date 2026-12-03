@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAFAR MUBARAK SHARAF</title>
+    <meta name="description" content="Sharaf Allocation Management System for Safar Mubarak">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+    <!-- Notification container -->
+    <div id="notification-container"></div>
+
+    <!-- Passcode Auth Overlay -->
+    <div class="auth-overlay" id="authOverlay">
+        <div class="auth-card">
+            <img src="logo.png" alt="Aljamea-tus-Saifiyah Logo" class="auth-logo">
+            <h1 id="authHeading" class="auth-title">SAFAR MUBARAK SHARAF</h1>
+            <p class="auth-subtitle">Enter your passcode to access the Sharaf Management System</p>
+            <form id="authForm" class="auth-form" method="POST" action="/api/auth/login" aria-labelledby="authHeading" novalidate>
+                <div class="auth-field">
+                    <label for="authPassword">Access Passcode <span aria-hidden="true">*</span></label>
+                    <div class="auth-input-wrap">
+                        <input
+                            type="password"
+                            id="authPassword"
+                            name="password"
+                            class="input auth-input"
+                            autocomplete="current-password"
+                            enterkeyhint="done"
+                            aria-describedby="authError"
+                            required>
+                        <button
+                            type="button"
+                            id="togglePasswordBtn"
+                            class="btn btn-sm btn-outline auth-toggle-btn"
+                            aria-pressed="false"
+                            aria-label="Show passcode">Show</button>
+                    </div>
+                    <div id="authError" class="auth-error" role="alert" aria-live="polite"></div>
+                </div>
+                <button type="submit" class="btn btn-gold btn-lg auth-submit-btn" id="authSubmitBtn">🔓 Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- App -->
+    <div class="app" id="appRoot" hidden>
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <img src="logo.png" alt="Aljamea-tus-Saifiyah Logo" class="logo-img">
+                    <div>
+                        <h1>SAFAR MUBARAK SHARAF</h1>
+                        <p class="subtitle">Sharaf Allocation Management System</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-gold" id="exportAllBtn">📥 Export All to Excel</button>
+                    <button type="button" class="btn btn-outline" id="logoutBtn" title="Lock session">🔒 Lock</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Event Bar -->
+        <div class="event-bar">
+            <div class="event-selector">
+                <span class="event-label">📅 Event:</span>
+                <select id="eventSelect" class="input select event-select">
+                    <option value="all">— All Events —</option>
+                </select>
+            </div>
+            <div class="event-actions">
+                <button class="btn btn-sm btn-primary" id="showCreateEventBtn">+ New Event</button>
+                <button class="btn btn-sm btn-outline" id="editEventBtn" disabled>✏️ Edit</button>
+                <button class="btn btn-sm btn-outline btn-outline-danger" id="deleteEventBtn" disabled>🗑️ Delete Event</button>
+            </div>
+        </div>
+
+        <!-- Create Event Form (collapsible) -->
+        <div class="event-form-container" id="eventFormContainer">
+            <div class="event-form-card">
+                <h3>✨ Create New Event</h3>
+                <div class="add-form">
+                    <input type="text" id="newEventName" placeholder="Event name (e.g. Safar Mubarak 1447)" class="input">
+                    <input type="text" id="newEventDesc" placeholder="Description (optional)" class="input input-sm">
+                    <button class="btn btn-primary" id="saveEventBtn">Create</button>
+                    <button class="btn btn-outline" id="cancelEventBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="master">📋 Master</button>
+            <button class="tab-btn" data-tab="allocation">🎯 Allocation</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- ============ MASTER TAB ============ -->
+            <section id="master-tab" class="tab-panel active">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <!-- Event Specific Stats -->
+                    <div class="stat-card stat-success">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="allocatedCount">0</span>
+                            <span class="stat-label">Allocated (This Event)</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-warning">
+                        <div class="stat-icon">⏳</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="pendingCount">0</span>
+                            <span class="stat-label">Pending (This Event)</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Overall Stats -->
+                    <div class="stat-card stat-info">
+                        <div class="stat-icon">🏅</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="overallAllocatedCount">0</span>
+                            <span class="stat-label">Allocated (Overall)</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-info">
+                            <span class="stat-value"><span id="totalKhidmatguzaar">0</span></span>
+                            <span class="stat-label">Total Khidmatguzaar</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two-Column Layout -->
+                <div class="master-grid">
+                    <!-- Khidmatguzaar Section -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h2>👥 Khidmatguzaar Database</h2>
+                            <div class="section-actions">
+                                <button class="btn btn-sm btn-outline" id="uploadKhidmatguzaarBtn">📤 Upload Excel</button>
+                                <input type="file" id="khidmatguzaarFileInput" accept=".xlsx,.xls,.csv" hidden>
+                            </div>
+                        </div>
+
+                        <div class="add-form">
+                            <input type="text" id="newKhidmatguzaarName" placeholder="Khidmatguzaar name" class="input">
+                            <input type="text" id="newKhidmatguzaarITS" placeholder="ITS (optional)" class="input input-sm">
+                            <button class="btn btn-primary" id="addKhidmatguzaarBtn">+ Add</button>
+                        </div>
+
+                        <div class="search-bar">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="searchKhidmatguzaar" placeholder="Search khidmatguzaar..." class="input">
+                        </div>
+
+                        <div class="filter-bar" id="kgFilterBar">
+                            <div class="filter-group">
+                                <label>Category</label>
+                                <select id="filterCategory" class="input select filter-select" onchange="applyKGFilters()">
+                                    <option value="">All</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label>Gender</label>
+                                <select id="filterGender" class="input select filter-select" onchange="applyKGFilters()">
+                                    <option value="">All</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label>Age</label>
+                                <select id="filterAge" class="input select filter-select" onchange="applyKGFilters()">
+                                    <option value="">All</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-sm btn-outline" onclick="clearKGFilters()">✕ Clear</button>
+                        </div>
+
+                        <div class="bulk-actions" id="kgBulkActions">
+                            <label class="select-all-label">
+                                <input type="checkbox" id="selectAllKG" onchange="toggleSelectAllKG(this.checked)">
+                                <span>Select All</span>
+                            </label>
+                            <div class="bulk-buttons">
+                                <button class="btn btn-sm btn-danger" id="deleteSelectedKGBtn" onclick="deleteSelectedKG()" disabled>🗑️ Delete Selected (<span id="selectedKGCount">0</span>)</button>
+                                <button class="btn btn-sm btn-outline btn-outline-danger" onclick="deleteAllKG()">🗑️ Delete All</button>
+                            </div>
+                        </div>
+
+                        <div class="list-container" id="khidmatguzaarList">
+                            <div class="empty-state">No khidmatguzaar added yet. Add manually or upload Excel.</div>
+                        </div>
+                    </div>
+
+                    <!-- Sharaf Section -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h2>🏅 Sharaf List</h2>
+                            <div class="section-actions">
+                                <button class="btn btn-sm btn-outline" id="uploadSharafBtn">📤 Upload Excel</button>
+                                <input type="file" id="sharafFileInput" accept=".xlsx,.xls,.csv" hidden>
+                            </div>
+                        </div>
+
+                        <div class="add-form">
+                            <input type="text" id="newSharafName" placeholder="Sharaf name" class="input">
+                            <input type="text" id="newSharafDesc" placeholder="Description (optional)" class="input input-sm">
+                            <button class="btn btn-primary" id="addSharafBtn">+ Add</button>
+                        </div>
+
+                        <div class="bulk-actions" id="sharafBulkActions">
+                            <label class="select-all-label">
+                                <input type="checkbox" id="selectAllSharaf" onchange="toggleSelectAllSharaf(this.checked)">
+                                <span>Select All</span>
+                            </label>
+                            <div class="bulk-buttons">
+                                <button class="btn btn-sm btn-danger" id="deleteSelectedSharafBtn" onclick="deleteSelectedSharaf()" disabled>🗑️ Delete Selected (<span id="selectedSharafCount">0</span>)</button>
+                                <button class="btn btn-sm btn-outline btn-outline-danger" onclick="deleteAllSharaf()">🗑️ Delete All</button>
+                            </div>
+                        </div>
+
+                        <div class="list-container" id="sharafList">
+                            <div class="empty-state">No sharaf added yet. Add manually or upload Excel.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ ALLOCATION TAB ============ -->
+            <section id="allocation-tab" class="tab-panel">
+                <!-- No-event warning -->
+                <div class="no-event-warning" id="noEventWarning">
+                    <p>⚠️ Please select a specific event above before allocating sharaf.</p>
+                </div>
+
+                <!-- Allocation Form Card -->
+                <div class="allocation-form-card" id="allocationFormCard">
+                    <h2>🎯 Allocate Sharaf <span class="event-name-badge" id="allocEventBadge"></span></h2>
+                    <div class="allocation-form">
+                        <div class="form-group">
+                            <label>Select Khidmatguzaar <small>(multiple allowed)</small></label>
+                            <div class="filter-bar filter-bar-compact" id="allocFilterBar">
+                                <div class="filter-group">
+                                    <label>Category</label>
+                                    <select id="allocFilterCategory" class="input select filter-select" onchange="applyAllocKGFilters()">
+                                        <option value="">All</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label>Gender</label>
+                                    <select id="allocFilterGender" class="input select filter-select" onchange="applyAllocKGFilters()">
+                                        <option value="">All</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label>Age</label>
+                                    <select id="allocFilterAge" class="input select filter-select" onchange="applyAllocKGFilters()">
+                                        <option value="">All</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-sm btn-outline" onclick="clearAllocKGFilters()">✕ Clear</button>
+                            </div>
+                            <div class="multi-select" id="khidmatguzaarMultiSelect">
+                                <div class="multi-select-trigger" id="selectTrigger">
+                                    <span class="placeholder">Click to select Khidmatguzaar...</span>
+                                    <span class="arrow">▼</span>
+                                </div>
+                                <div class="multi-select-dropdown" id="selectDropdown">
+                                    <input type="text" class="dropdown-search" id="dropdownSearch" placeholder="Search...">
+                                    <div class="dropdown-options" id="dropdownOptions"></div>
+                                </div>
+                            </div>
+                            <div class="selected-chips" id="selectedChips"></div>
+                            <div style="margin-top: 10px;">
+                                <button class="btn btn-sm btn-outline" id="allocHistoryToggleBtn" onclick="toggleSelectedKGHistory()" style="display: none;">📜 View History</button>
+                            </div>
+                            <div id="alloc-history-panel" class="history-panel" style="display: none; margin-top: 10px;"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Select Sharaf</label>
+                            <select id="sharafSelect" class="input select">
+                                <option value="">-- Select Sharaf --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Date</label>
+                                <input type="date" id="allocationDate" class="input">
+                            </div>
+                            <div class="form-group">
+                                <label>Notes (optional)</label>
+                                <input type="text" id="allocationNotes" placeholder="Any notes..." class="input">
+                            </div>
+                        </div>
+
+                        <div id="preAllocationWarning" class="allocation-warning" style="display:none; color: #dc2626; margin-bottom: 10px; font-weight: 500; font-size: 13px;"></div>
+                        <button class="btn btn-gold btn-lg" id="allocateBtn">✨ Allocate Sharaf</button>
+                    </div>
+                </div>
+
+                <!-- Print Blank Labels Card -->
+                <div class="allocation-form-card" id="blankLabelCard">
+                    <h2>🖨️ Print Blank Labels <small style="font-weight:400;color:var(--text-muted)">(without name)</small></h2>
+                    <div class="allocation-form" style="gap:14px">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Select Sharaf</label>
+                                <select id="blankSharafSelect" class="input select">
+                                    <option value="">-- Select Sharaf --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Quantity</label>
+                                <input type="number" id="blankLabelQty" class="input" value="10" min="1" max="500">
+                            </div>
+                        </div>
+                        <button class="btn btn-outline btn-lg" onclick="printBlankLabels()">🖨️ Print Blank Labels</button>
+                    </div>
+                </div>
+
+                <!-- Allocation History -->
+                <div class="section-card">
+                    <div class="section-header">
+                        <h2>📜 Allocation History <span class="event-name-badge" id="historyEventBadge"></span></h2>
+                        <div class="section-actions">
+                            <button class="btn btn-sm btn-outline" id="exportAllocationsBtn">📥 Export to Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="search-bar">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchAllocations" placeholder="Search allocations..." class="input">
+                    </div>
+
+                    <div class="bulk-actions" id="allocBulkActions">
+                        <label class="select-all-label">
+                            <input type="checkbox" id="selectAllAlloc" onchange="toggleSelectAllAlloc(this.checked)">
+                            <span>Select All</span>
+                        </label>
+                        <div class="bulk-buttons">
+                            <button class="btn btn-sm btn-outline" id="printSelectedAllocBtn" onclick="printSelectedLabels()" disabled>🖨️ Print Selected (<span id="printSelectedAllocCount">0</span>)</button>
+                            <button class="btn btn-sm btn-danger" id="deleteSelectedAllocBtn" onclick="deleteSelectedAlloc()" disabled>🗑️ Delete Selected (<span id="selectedAllocCount">0</span>)</button>
+                            <button class="btn btn-sm btn-outline btn-outline-danger" onclick="deleteAllAlloc()">🗑️ Delete All</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="allocationTable">
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="selectAllAllocTable" onchange="toggleSelectAllAlloc(this.checked)"></th>
+                                    <th>#</th>
+                                    <th>Khidmatguzaar</th>
+                                    <th>ITS</th>
+                                    <th>Sharaf</th>
+                                    <th>Date</th>
+                                    <th>Notes</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allocationTableBody">
+                                <tr><td colspan="8" class="empty-state">No allocations yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>SAFAR MUBARAK SHARAF &mdash; Data is automatically saved to the server. Export to Excel regularly for backup.</p>
+        </footer>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <h3 id="modalTitle">Confirm Action</h3>
+            <p id="modalMessage">Are you sure?</p>
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="modalCancelBtn">Cancel</button>
+                <button class="btn btn-danger" id="modalConfirmBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <script src="app.js?v=3"></script>
+</body>
+</html>

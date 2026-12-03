@@ -1,0 +1,11 @@
+database.json
+database.backup.json
+database.local-backup.json
+.env
+.session_secret
+.git
+.gitignore
+start-server.command
+CLAUDE.md
+.DS_Store
+__pycache__
